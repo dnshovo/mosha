@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mosha vs Tumi — 3 AM Survival</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Top HUD -->
+    <header id="hud" aria-label="Game Status">
+      <div class="hud-left">
+        <div class="stat-pill">
+          <span class="stat-label">SCORE</span>
+          <span id="score-val" class="stat-value">0</span>
+        </div>
+        <div class="stat-pill high-pill">
+          <span class="stat-label">BEST</span>
+          <span id="highscore-val" class="stat-value">0</span>
+        </div>
+        <div id="combo-badge" class="combo-badge hidden">x2 COMBO!</div>
+      </div>
+
+      <div class="hud-center">
+        <div class="sleep-meter-wrap" title="Sleep Meter — Don't let the mosquito wake you up!">
+          <div class="sleep-meter-header">
+            <span class="sleep-title">😴 SLEEP METER</span>
+            <span id="sleep-pct">100%</span>
+          </div>
+          <div class="sleep-bar-track">
+            <div id="sleep-bar-fill" class="sleep-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-chat" class="icon-btn chat-hud-btn" title="Ask Mosha Guru AI" aria-label="Open Mosha Guru Chat" aria-expanded="false">
+          <span class="btn-icon">💬</span>
+        </button>
+        <button id="btn-debug" class="icon-btn" title="Toggle AI Vision (V)" aria-label="Toggle AI Vision">
+          <span class="btn-icon">👁</span><span class="btn-key">V</span>
+        </button>
+        <button id="btn-mute" class="icon-btn" title="Mute / Unmute Audio (M)" aria-label="Toggle Audio">
+          <span id="mute-icon" class="btn-icon">🔊</span>
+        </button>
+        <button id="btn-pause" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause Game">
+          <span class="btn-icon">⏸</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Playfield -->
+    <main id="stage-wrap">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Event Banner (Load-shedding, Fake Mosha, etc.) -->
+      <div id="event-banner" class="event-banner hidden" role="status" aria-live="polite"></div>
+
+      <!-- Start Screen Overlay -->
+      <section id="screen-start" class="overlay-screen">
+        <div class="modal-card">
+          <div class="clock-badge">🕒 03:00 AM</div>
+          <h1 class="game-title">MOSHA <span class="vs-accent">vs</span> TUMI</h1>
+          <p class="story-text">
+            It is <strong>3:00 AM</strong>. You just want to sleep.<br />
+            One ridiculously smart mosquito has other plans.
+          </p>
+
+          <div class="howto-grid">
+            <div class="howto-item">
+              <span class="howto-emoji">🩴</span>
+              <div><strong>Click / Tap</strong> to swat with your slipper. Fast kills build combos!</div>
+            </div>
+            <div class="howto-item">
+              <span class="howto-emoji">🧠</span>
+              <div><strong>Smart AI</strong> learns your favorite spots, predicts swats, dodges &amp; taunts in Banglish.</div>
+            </div>
+            <div class="howto-item">
+              <span class="howto-emoji">⚡</span>
+              <div><strong>Power-Ups (1/2/3):</strong> Electric Bat, Mosquito Coil &amp; Ceiling Fan.</div>
+            </div>
+            <div class="howto-item">
+              <span class="howto-emoji">👁</span>
+              <div>Press <strong>V</strong> anytime to reveal the AI's predicted swat zone, heatmap &amp; state.</div>
+            </div>
+          </div>
+
+          <div class="start-best">High Score: <strong id="start-highscore">0</strong></div>
+          <button id="btn-start" class="primary-btn">SLAP TO START 🩴</button>
+        </div>
+      </section>
+
+      <!-- Pause Screen Overlay -->
+      <section id="screen-pause" class="overlay-screen hidden">
+        <div class="modal-card compact-card">
+          <h2>PAUSED</h2>
+          <p class="sub-text">Mosha is plotting its next move...</p>
+          <div class="modal-actions">
+            <button id="btn-resume" class="primary-btn">RESUME</button>
+            <button id="btn-restart-pause" class="secondary-btn">RESTART</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- In-Game Mosha Guru AI Chat Panel -->
+      <section id="screen-chat" class="overlay-screen chat-overlay hidden" role="dialog" aria-label="Mosha Guru AI Chat">
+        <div class="chat-panel">
+          <header class="chat-header">
+            <div class="chat-header-title">
+              <span class="chat-avatar" aria-hidden="true">🩴</span>
+              <div>
+                <div class="chat-name">Mosha Guru AI</div>
+                <div id="chat-live-ctx" class="chat-sub">3 AM Survival Coach • EN / Banglish</div>
+              </div>
+            </div>
+            <div class="chat-header-actions">
+              <button id="btn-chat-clear" type="button" class="icon-btn chat-sm-btn" title="Clear chat" aria-label="Clear chat">🗑</button>
+              <button id="btn-chat-close" type="button" class="icon-btn chat-sm-btn" title="Close chat &amp; Resume (Esc)" aria-label="Close chat">✕</button>
+            </div>
+          </header>
+
+          <div id="chat-offline-notice" class="chat-offline hidden" role="status">
+            Chat works only on the WordPress site
+          </div>
+
+          <div id="chat-messages" class="chat-messages" role="log" aria-live="polite">
+            <div class="chat-msg chat-msg-bot">
+              <div class="chat-bubble">
+                Assalamu Alaikum, 3 AM warrior! 🩴 I'm <strong>Mosha Guru</strong>. Ask me anything about <em>Mosha vs Tumi</em> in <strong>English</strong> or <strong>Banglish</strong> — controls, power-ups, or how to beat the smart mosquito!
+              </div>
+            </div>
+          </div>
+
+          <div id="chat-typing" class="chat-typing hidden" aria-label="Mosha Guru is typing">
+            <span class="chat-dot"></span>
+            <span class="chat-dot"></span>
+            <span class="chat-dot"></span>
+            <span>Mosha Guru is thinking...</span>
+          </div>
+
+          <div id="chat-error" class="chat-error hidden" role="alert"></div>
+
+          <div id="chat-chips" class="chat-chips">
+            <button type="button" class="chat-chip" data-prompt="How do power-ups work?">⚡ Power-ups?</button>
+            <button type="button" class="chat-chip" data-prompt="Mosha khub dodge kortese, ki korbo bhai?">🦟 Dodge tips</button>
+            <button type="button" class="chat-chip" data-prompt="What does pressing V show?">👁 V Overlay?</button>
+          </div>
+
+          <form id="chat-form" class="chat-form" autocomplete="off">
+            <input
+              id="chat-input"
+              type="text"
+              class="chat-input"
+              maxlength="400"
+              placeholder="Ask in English or Banglish..."
+              aria-label="Type your message to Mosha Guru"
+              required
+            />
+            <button id="chat-send-btn" type="submit" class="chat-send-btn" aria-label="Send message">➤</button>
+          </form>
+          <div class="chat-meta">
+            <span>Game paused while chatting</span>
+            <span id="chat-char-count">0 / 400</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Screen Overlay -->
+      <section id="screen-gameover" class="overlay-screen hidden">
+        <div class="modal-card">
+          <div class="clock-badge awake-badge">☀️ 06:00 AM — NO SLEEP!</div>
+          <h2>GHUM SHESH!</h2>
+          <p id="gameover-roast" class="roast-text">"Mosha jitse, tumi harla bhai!"</p>
+
+          <div class="stats-summary">
+            <div class="summary-box">
+              <span class="summary-label">FINAL SCORE</span>
+              <span id="final-score" class="summary-val">0</span>
+            </div>
+            <div class="summary-box">
+              <span class="summary-label">HIGH SCORE</span>
+              <span id="final-highscore" class="summary-val">0</span>
+            </div>
+            <div class="summary-box">
+              <span class="summary-label">SWATTED</span>
+              <span id="final-kills" class="summary-val">0</span>
+            </div>
+            <div class="summary-box">
+              <span class="summary-label">MAX COMBO</span>
+              <span id="final-combo" class="summary-val">x1</span>
+            </div>
+          </div>
+
+          <div id="new-record-tag" class="new-record hidden">🏆 NEW HIGH SCORE!</div>
+
+          <div class="modal-actions">
+            <button id="btn-restart" class="primary-btn">PLAY AGAIN 🩴</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Power-up Bar -->
+    <footer id="powerup-bar" aria-label="Power-ups">
+      <button id="pu-bat" class="pu-btn" data-powerup="bat" title="Electric Bat (Key 1): Bigger hit area &amp; zap!">
+        <span class="pu-key">1</span>
+        <span class="pu-icon">⚡</span>
+        <span class="pu-info">
+          <span class="pu-name">Electric Bat</span>
+          <span class="pu-status" id="pu-bat-status">READY</span>
+        </span>
+        <span class="pu-cd-fill" id="pu-bat-cd"></span>
+      </button>
+
+      <button id="pu-coil" class="pu-btn" data-powerup="coil" title="Mosquito Coil (Key 2): Slows all mosquitoes!">
+        <span class="pu-key">2</span>
+        <span class="pu-icon">🌀</span>
+        <span class="pu-info">
+          <span class="pu-name">Mosha Coil</span>
+          <span class="pu-status" id="pu-coil-status">READY</span>
+        </span>
+        <span class="pu-cd-fill" id="pu-coil-cd"></span>
+      </button>
+
+      <button id="pu-fan" class="pu-btn" data-powerup="fan" title="Ceiling Fan (Key 3): Blows mosquitoes away!">
+        <span class="pu-key">3</span>
+        <span class="pu-icon">💨</span>
+        <span class="pu-info">
+          <span class="pu-name">Ceiling Fan</span>
+          <span class="pu-status" id="pu-fan-status">READY</span>
+        </span>
+        <span class="pu-cd-fill" id="pu-fan-cd"></span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Classic script loading so index.html works directly via file:// with zero CORS issues -->
+  <script src="js/audio.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/chat.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
